@@ -73,6 +73,16 @@ def ubah_matkul(kode: str, data: MatkulIn):
     matkul.update(data.model_dump())
     return matkul
 
+@app.delete("/matkul/{kode}", status_code=status.HTTP_204_NO_CONTENT)
+def hapus_matkul(kode: str, data: MatkulIn):
+    matkul = cari(kode)
+    if matkul is None:
+        raise HTTPException(status_code=404, detail=f"Matkul {kode} tidak ditemukan")
+    if data.kode != kode or data.nama != matkul["nama"]:
+        raise HTTPException(status_code=400, detail="Kode dan nama pada body harus sama dengan data yang mau dihapus")
+    DATA.remove(matkul)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
 # TODO tingkat 3: CORSMiddleware untuk http://localhost:3000
 app.add_middleware(
     CORSMiddleware,
