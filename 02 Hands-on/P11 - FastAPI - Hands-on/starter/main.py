@@ -26,10 +26,14 @@ class MatkulIn(BaseModel):
 def cari(kode: str) -> dict | None:
     return next((m for m in DATA if m["kode"] == kode), None)
 
-
 @app.get("/")
 def beranda():
     return {"pesan": "API KRS berjalan"}
+
+nama = "Mega"
+@app.get("/halo/{nama}")
+def halo(nama: str):
+    return {"pesan": f"Halo, {nama}! Selamat datang di API KRS"}
 
 # TODO 1: GET /matkul dengan query sks (opsional) dan batas (bawaan 5 + A)
 
@@ -49,6 +53,14 @@ def detail_matkul(kode: str):
         raise HTTPException(status_code=404, detail=f"Matkul {kode} tidak ditemukan")
     return matkul
 # TODO 3: model MatkulIn dan POST /matkul (201, 409 bila kode sudah ada)
+
+@app.post("/matkul", response_model=MatkulIn, status_code=status.HTTP_201_CREATED)
+def tambah_matkul(data: MatkulIn):
+    if cari(data.kode) is not None:
+        raise HTTPException(status_code=409, detail=f"Kode {data.kode} sudah ada")
+    baru = data.model_dump()
+    DATA.append(baru)
+    return baru
 # TODO 4: PUT /matkul/{kode} dan DELETE /matkul/{kode} (204)
 
 # TODO tingkat 3: CORSMiddleware untuk http://localhost:3000
