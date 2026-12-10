@@ -41,6 +41,13 @@ def daftar_matkul(
     hasil = DATA if sks is None else [m for m in DATA if m["sks"] == sks]
     return hasil[:batas]
 # TODO 2: GET /matkul/{kode}, 404 bila tidak ada
+
+@app.get("/matkul/{kode}", response_model=MatkulIn)
+def detail_matkul(kode: str):
+    matkul = cari(kode)
+    if matkul is None:
+        raise HTTPException(status_code=404, detail=f"Matkul {kode} tidak ditemukan")
+    return matkul
 # TODO 3: model MatkulIn dan POST /matkul (201, 409 bila kode sudah ada)
 # TODO 4: PUT /matkul/{kode} dan DELETE /matkul/{kode} (204)
 
