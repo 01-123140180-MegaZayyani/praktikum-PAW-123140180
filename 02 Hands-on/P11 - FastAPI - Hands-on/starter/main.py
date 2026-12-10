@@ -1,8 +1,13 @@
-from fastapi import FastAPI, HTTPException
+from typing import Annotated
+
+from fastapi import FastAPI, HTTPException, Query, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="API KRS")
+
+# NIM 123140180 digit terakhir 0, maka A = 5
+A = 5
 
 DATA: list[dict] = [
     {"kode": "IF25-22014", "nama": "Pengembangan Aplikasi Web", "sks": 3},
@@ -11,16 +16,35 @@ DATA: list[dict] = [
     {"kode": "IF25-21099", "nama": "Kerja Praktik", "sks": 2},
 ]
 
+
+class MatkulIn(BaseModel):
+    kode: str = Field(pattern=r"^IF\d{2}-\d{5}$", examples=["IF25-22030"])
+    nama: str = Field(min_length=3, examples=["Kecerdasan Buatan"])
+    sks: int = Field(ge=1, le=6, examples=[3])
+
+
+def cari(kode: str) -> dict | None:
+    return next((m for m in DATA if m["kode"] == kode), None)
+
+
 @app.get("/")
 def beranda():
     return {"pesan": "API KRS berjalan"}
 
 # TODO 1: GET /matkul dengan query sks (opsional) dan batas (bawaan 5 + A)
+
+@app.get("/matkul", response_model=list[MatkulIn])
+def daftar_matkul(
+    sks: Annotated[int | None, Query(ge=1, le=6)] = None,
+    batas: Annotated[int, Query(ge=1)] = 5 + A,
+):
+    hasil = DATA if sks is None else [m for m in DATA if m["sks"] == sks]
+    return hasil[:batas]
 # TODO 2: GET /matkul/{kode}, 404 bila tidak ada
 # TODO 3: model MatkulIn dan POST /matkul (201, 409 bila kode sudah ada)
 # TODO 4: PUT /matkul/{kode} dan DELETE /matkul/{kode} (204)
-# TODO tingkat 3: CORSMiddleware untuk http://localhost:3000
 
+# TODO tingkat 3: CORSMiddleware untuk http://localhost:3000
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
