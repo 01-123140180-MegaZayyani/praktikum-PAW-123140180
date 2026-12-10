@@ -63,6 +63,16 @@ def tambah_matkul(data: MatkulIn):
     return baru
 # TODO 4: PUT /matkul/{kode} dan DELETE /matkul/{kode} (204)
 
+@app.put("/matkul/{kode}", response_model=MatkulIn)
+def ubah_matkul(kode: str, data: MatkulIn):
+    matkul = cari(kode)
+    if matkul is None:
+        raise HTTPException(status_code=404, detail=f"Matkul {kode} tidak ditemukan")
+    if data.kode != kode:
+        raise HTTPException(status_code=400, detail="Kode pada body harus sama dengan kode pada URL")
+    matkul.update(data.model_dump())
+    return matkul
+
 # TODO tingkat 3: CORSMiddleware untuk http://localhost:3000
 app.add_middleware(
     CORSMiddleware,
