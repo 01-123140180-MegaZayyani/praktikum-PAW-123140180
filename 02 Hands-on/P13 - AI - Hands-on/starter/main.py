@@ -13,7 +13,7 @@ load_dotenv()
 MODE = os.environ.get("LLM_MODE", "tiruan").strip().lower()
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "").strip()
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "").strip()
-LLM_MODEL = os.environ.get("LLM_MODEL", "gpt-4o-mini").strip()
+LLM_MODEL = os.environ.get("LLM_MODEL", "gemini-2.5-flash").strip()
 
 app = FastAPI(title="API Ringkas")
 app.add_middleware(
@@ -35,7 +35,6 @@ SISTEM_PROMPT = (
 )
 
 
-# TODO 1: model TeksIn dan Ringkasan + endpoint POST /ringkas
 class TeksIn(BaseModel):
     teks: str = Field(..., min_length=50, max_length=4100)
 
@@ -57,16 +56,18 @@ def _bersihkan_json(konten: str) -> str:
     return teks
 
 
-# TODO 2: fungsi async tanya_llm dengan httpx ke LLM_BASE_URL/chat/completions
 async def tanya_llm(sistem: str, isi: str) -> Ringkasan:
-    if not LLM_BASE_URL:
-        raise HTTPException(status_code=502, detail="LLM_BASE_URL belum dikonfigurasi.")
+    if not LLM_BASE_URL or not LLM_API_KEY:
+        raise HTTPException(
+            status_code=502,
+            detail="Konfigurasi LLM_BASE_URL atau LLM_API_KEY di .env belum lengkap.",
+        )
 
     url = f"{LLM_BASE_URL.rstrip('/')}/chat/completions"
-    headers = {"Content-Type": "application/json"}
-    if LLM_API_KEY:
-        headers["Authorization"] = f"Bearer {LLM_API_KEY}"
-
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {LLM_API_KEY}",
+    }
     payload = {
         "model": LLM_MODEL,
         "temperature": 0.2,
@@ -91,8 +92,19 @@ async def tanya_llm(sistem: str, isi: str) -> Ringkasan:
 
     except HTTPException:
         raise
-    except (httpx.HTTPError, KeyError, IndexError, TypeError, json.JSONDecodeError, ValidationError) as exc:
-        raise HTTPException(status_code=502, detail=f"Gagal memproses respons LLM: {exc}") from exc
+    except (
+        httpx.HTTPError,
+        KeyError,
+        IndexError,
+        TypeError,
+        json.JSONDecodeError,
+        ValidationError,
+        ValueError,
+    ) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Gagal memproses respons LLM: {exc}",
+        ) from exc
 
 
 @app.post("/ringkas", response_model=Ringkasan)
